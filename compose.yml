@@ -10,6 +10,7 @@
 services:
   docker-mcp:
     build: .
+    privileged: true
     ports:
       - "${PORT:-8000}:8000"
     volumes:

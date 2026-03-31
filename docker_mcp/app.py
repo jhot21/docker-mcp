@@ -17,7 +17,7 @@ _templates = Jinja2Templates(directory=str(_BASE / "templates"))
 def create_app() -> FastAPI:
     # FastMCP sub-app with path="/mcp"; mount the whole sub-app at "/" so
     # clients connect to /mcp/ while the FastAPI routes handle /, /health, etc.
-    mcp_asgi = mcp.http_app(path="/mcp")
+    mcp_asgi = mcp.http_app(path="/")
 
     app = FastAPI(
         title="docker-mcp",

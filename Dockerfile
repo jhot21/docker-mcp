@@ -17,9 +17,6 @@ FROM python:3.12-slim AS runtime
 
 WORKDIR /app
 
-# Non-root user
-RUN groupadd -r appuser && useradd -r -g appuser appuser
-
 # Copy virtualenv and application
 COPY --from=builder /app/.venv /app/.venv
 COPY docker_mcp/ ./docker_mcp/
@@ -28,8 +25,6 @@ COPY static/ ./static/
 
 # Add venv to PATH
 ENV PATH="/app/.venv/bin:$PATH"
-
-USER appuser
 
 EXPOSE 8000
 
