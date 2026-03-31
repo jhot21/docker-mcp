@@ -1,0 +1,30 @@
+# compose.yml
+# Local deployment: mounts host Docker socket (read-only).
+# For remote Docker, remove the volumes block and set DOCKER_HOST instead.
+#
+# Usage:
+#   MCP_API_KEY=mysecret docker compose up -d
+#   docker compose logs -f
+#   docker compose down
+
+services:
+  docker-mcp:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      # Mount the host Docker socket read-only.
+      # Note: :ro prevents replacing the socket file but does NOT restrict Docker API calls.
+      # MCP_API_KEY is the primary security control for network-accessible deployments.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      MCP_API_KEY: ${MCP_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
