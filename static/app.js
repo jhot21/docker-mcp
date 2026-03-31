@@ -1,11 +1,21 @@
 // static/app.js
 
+// HTML escape helper
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 // --- Tab switching ---
 document.querySelectorAll('.tabs').forEach(tabGroup => {
   tabGroup.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab;
-      const parent = btn.closest('section') || document;
+      const parent = btn.closest('section');
+      if (!parent) return;
 
       tabGroup.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -40,15 +50,17 @@ async function loadTools() {
 
   try {
     const res = await fetch('/api/tools');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const tools = await res.json();
+    if (!Array.isArray(tools)) throw new Error('Unexpected response');
 
     tools.forEach(tool => {
       const div = document.createElement('div');
       div.className = 'tool';
 
       const params = Object.entries(tool.parameters || {}).map(([name, p]) => {
-        const reqBadge = p.required ? '<span class="required">required</span>' : `<span class="default">default: ${JSON.stringify(p.default)}</span>`;
-        return `<div class="param"><code>${name}</code><span class="type">${p.type}</span>${reqBadge}</div>`;
+        const reqBadge = p.required ? '<span class="required">required</span>' : `<span class="default">default: ${esc(JSON.stringify(p.default))}</span>`;
+        return `<div class="param"><code>${name}</code><span class="type">${esc(p.type)}</span>${reqBadge}</div>`;
       }).join('');
 
       const readOnly = tool.annotations?.readOnlyHint
@@ -56,9 +68,9 @@ async function loadTools() {
 
       div.innerHTML = `
         <div class="tool-header">
-          <span class="tool-name">${tool.name}</span>
+          <span class="tool-name">${esc(tool.name)}</span>
           ${readOnly}
-          <span class="tool-desc">${tool.description}</span>
+          <span class="tool-desc">${esc(tool.description)}</span>
         </div>
         <div class="tool-params">${params || '<em>No parameters</em>'}</div>
       `;
