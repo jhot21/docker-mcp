@@ -1,1 +1,182 @@
-<!DOCTYPE html><html><body>docker-mcp</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>docker-mcp</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <h1>docker-mcp</h1>
+  <p>Read-only Docker access for LLMs via the Model Context Protocol</p>
+</header>
+
+<nav>
+  <a href="#quickstart">Quick Start</a>
+  <a href="#tools">Tool Reference</a>
+  <a href="#docker">Docker Setup</a>
+</nav>
+
+<main>
+
+<!-- ── Quick Start ─────────────────────────────────────────────── -->
+<section id="quickstart">
+  <h2>Quick Start</h2>
+  {% if auth_enabled %}
+  <div class="note">
+    Auth is enabled on this server. Include <code>Authorization: Bearer &lt;key&gt;</code> in your MCP client config.
+  </div>
+  {% endif %}
+
+  <div class="tabs">
+    <button class="tab-btn" data-tab="claude-desktop">Claude Desktop</button>
+    <button class="tab-btn" data-tab="claude-code">Claude Code</button>
+    <button class="tab-btn" data-tab="cursor">Cursor</button>
+  </div>
+
+  <!-- Claude Desktop -->
+  <div class="tab-pane" data-tab="claude-desktop">
+    <p>Edit <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
+       (macOS) or <code>%APPDATA%\Claude\claude_desktop_config.json</code> (Windows):</p>
+    <pre><code>{
+  "mcpServers": {
+    "docker": {
+      "url": "http://localhost:{{ port }}/mcp/",
+      "transport": "streamable-http"{% if auth_enabled %},
+      "headers": {
+        "Authorization": "Bearer YOUR_API_KEY"
+      }{% endif %}
+    }
+  }
+}</code></pre>
+    <p>Restart Claude Desktop after saving.</p>
+  </div>
+
+  <!-- Claude Code -->
+  <div class="tab-pane" data-tab="claude-code">
+    <p>Add via the CLI:</p>
+    <pre><code>claude mcp add --transport http docker http://localhost:{{ port }}/mcp/{% if auth_enabled %} \
+  --header "Authorization: Bearer YOUR_API_KEY"{% endif %}</code></pre>
+    <p>Or add to your project's <code>.mcp.json</code>:</p>
+    <pre><code>{
+  "mcpServers": {
+    "docker": {
+      "url": "http://localhost:{{ port }}/mcp/",
+      "transport": "streamable-http"{% if auth_enabled %},
+      "headers": {
+        "Authorization": "Bearer YOUR_API_KEY"
+      }{% endif %}
+    }
+  }
+}</code></pre>
+  </div>
+
+  <!-- Cursor -->
+  <div class="tab-pane" data-tab="cursor">
+    <p>In Cursor Settings → MCP → Add Server:</p>
+    <pre><code>{
+  "docker": {
+    "url": "http://localhost:{{ port }}/mcp/",
+    "transport": "streamable-http"{% if auth_enabled %},
+    "headers": {
+      "Authorization": "Bearer YOUR_API_KEY"
+    }{% endif %}
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- ── Tool Reference ──────────────────────────────────────────── -->
+<section id="tools">
+  <h2>Tool Reference</h2>
+  <p>These tools are available to connected LLMs. Click a tool to see its parameters.</p>
+  <div id="tool-list"></div>
+</section>
+
+<!-- ── Docker Setup ────────────────────────────────────────────── -->
+<section id="docker">
+  <h2>Docker Setup</h2>
+
+  <div class="tabs">
+    <button class="tab-btn" data-tab="docker-run">docker run</button>
+    <button class="tab-btn" data-tab="compose">compose.yml</button>
+    <button class="tab-btn" data-tab="env-vars">Environment Variables</button>
+  </div>
+
+  <div class="tab-pane" data-tab="docker-run">
+    <h3>Local (socket mount)</h3>
+    <pre><code>docker run -d \
+  --name docker-mcp \
+  -p 8000:8000 \
+  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  -e MCP_API_KEY=your-secret-key \
+  ghcr.io/your-org/docker-mcp:latest</code></pre>
+
+    <h3>Remote Docker host</h3>
+    <pre><code>docker run -d \
+  --name docker-mcp \
+  -p 8000:8000 \
+  -e DOCKER_HOST=tcp://remote-host:2375 \
+  -e MCP_API_KEY=your-secret-key \
+  ghcr.io/your-org/docker-mcp:latest</code></pre>
+  </div>
+
+  <div class="tab-pane" data-tab="compose">
+    <h3>Local (socket mount)</h3>
+    <pre><code>services:
+  docker-mcp:
+    image: ghcr.io/your-org/docker-mcp:latest
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      MCP_API_KEY: ${MCP_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3</code></pre>
+
+    <h3>Remote Docker host</h3>
+    <pre><code>services:
+  docker-mcp:
+    image: ghcr.io/your-org/docker-mcp:latest
+    ports:
+      - "8000:8000"
+    environment:
+      DOCKER_HOST: tcp://remote-host:2375
+      MCP_API_KEY: ${MCP_API_KEY:-}
+    restart: unless-stopped</code></pre>
+
+    <div class="note">
+      The <code>:ro</code> socket flag prevents replacing the socket file but does not restrict Docker API calls.
+      Set <code>MCP_API_KEY</code> for any network-accessible deployment.
+    </div>
+  </div>
+
+  <div class="tab-pane" data-tab="env-vars">
+    <table>
+      <thead>
+        <tr><th>Variable</th><th>Default</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>MCP_API_KEY</code></td><td><em>unset</em></td><td>Bearer token required for <code>/mcp</code>. Unset = auth disabled.</td></tr>
+        <tr><td><code>DOCKER_HOST</code></td><td><em>unset</em></td><td>Docker daemon endpoint. Unset = <code>/var/run/docker.sock</code>. Remote: <code>tcp://host:2375</code></td></tr>
+        <tr><td><code>HOST</code></td><td><code>0.0.0.0</code></td><td>Uvicorn bind address</td></tr>
+        <tr><td><code>PORT</code></td><td><code>8000</code></td><td>Uvicorn port</td></tr>
+        <tr><td><code>LOG_LEVEL</code></td><td><code>info</code></td><td>Uvicorn log level (<code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
