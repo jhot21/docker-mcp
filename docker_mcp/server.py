@@ -28,8 +28,9 @@ def _build_param_meta(fn) -> dict:
     sig = inspect.signature(fn)
     result = {}
     for name, param in sig.parameters.items():
+        hint = hints.get(name, "any")
         result[name] = {
-            "type": str(hints.get(name, "any")),
+            "type": getattr(hint, "__name__", str(hint)),
             "required": param.default is inspect.Parameter.empty,
             "default": None if param.default is inspect.Parameter.empty else param.default,
         }
