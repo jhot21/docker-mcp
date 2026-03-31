@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
@@ -9,7 +10,8 @@ from starlette.requests import Request
 from docker_mcp.auth import BearerAuthMiddleware
 from docker_mcp.server import TOOLS_METADATA, mcp
 
-_templates = Jinja2Templates(directory="templates")
+_BASE = Path(__file__).parent.parent
+_templates = Jinja2Templates(directory=str(_BASE / "templates"))
 
 
 def create_app() -> FastAPI:
@@ -24,7 +26,7 @@ def create_app() -> FastAPI:
         lifespan=mcp_asgi.lifespan,
     )
 
-    app.mount("/static", StaticFiles(directory="static"), name="static")
+    app.mount("/static", StaticFiles(directory=str(_BASE / "static")), name="static")
     app.mount("/mcp", BearerAuthMiddleware(mcp_asgi))
 
     @app.get("/health")
