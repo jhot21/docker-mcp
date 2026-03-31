@@ -3,6 +3,9 @@
 !mise.toml
 !.mise.toml
 
+# Local working files
+docs/superpowers/
+
 # Python
 __pycache__/
 *.py[cod]

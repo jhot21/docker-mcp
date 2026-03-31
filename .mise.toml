@@ -1,2 +1,5 @@
 [tools]
 python = "3.12"
+uv = "latest"
+ruff = "latest"
+task = "latest"
