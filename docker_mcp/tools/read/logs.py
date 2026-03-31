@@ -46,26 +46,29 @@ def get_logs(
     since_ts = int(since.timestamp()) if since else None
     until_ts = int(until.timestamp()) if until else None
 
-    if head is not None:
-        raw = container.logs(
-            stdout=True,
-            stderr=True,
-            timestamps=timestamps,
-            since=since_ts,
-            until=until_ts,
-        )
-        lines = raw.decode("utf-8", errors="replace").splitlines()
-        lines = lines[:head]
-    else:
-        raw = container.logs(
-            stdout=True,
-            stderr=True,
-            timestamps=timestamps,
-            tail=tail if tail is not None else "all",
-            since=since_ts,
-            until=until_ts,
-        )
-        lines = raw.decode("utf-8", errors="replace").splitlines()
+    try:
+        if head is not None:
+            raw = container.logs(
+                stdout=True,
+                stderr=True,
+                timestamps=timestamps,
+                since=since_ts,
+                until=until_ts,
+            )
+            lines = raw.decode("utf-8", errors="replace").splitlines()
+            lines = lines[:head]
+        else:
+            raw = container.logs(
+                stdout=True,
+                stderr=True,
+                timestamps=timestamps,
+                tail=tail if tail is not None else "all",
+                since=since_ts,
+                until=until_ts,
+            )
+            lines = raw.decode("utf-8", errors="replace").splitlines()
+    except docker.errors.APIError as e:
+        raise ToolError(f"Docker API error: {e.explanation}") from e
 
     if pattern:
         try:

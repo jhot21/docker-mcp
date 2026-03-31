@@ -77,12 +77,13 @@ def test_get_logs_pattern_filters_lines(mock_get_client):
 
 @patch("docker_mcp.tools.read.logs.get_client")
 def test_get_logs_pattern_invalid_regex_falls_back_to_substring(mock_get_client):
-    mock_client, _ = _make_log_container(b"foo[bar]\nbaz\n")
+    mock_client, _ = _make_log_container(b"foo[bar\nbaz\n")
     mock_get_client.return_value = mock_client
 
-    # "[bar" is invalid regex — should fall back to substring match
-    result = get_logs("my-container", pattern="[bar]", timestamps=False)
-    assert "foo[bar]" in result
+    # "[bar" is invalid regex (unclosed bracket) — should fall back to substring match
+    result = get_logs("my-container", pattern="[bar", timestamps=False)
+    assert "foo[bar" in result
+    assert "baz" not in result
 
 
 @patch("docker_mcp.tools.read.logs.get_client")
