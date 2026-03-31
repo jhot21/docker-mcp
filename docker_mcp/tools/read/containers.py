@@ -7,7 +7,10 @@ from docker_mcp.docker_client import get_client
 def list_containers(all: bool = False) -> list[dict]:
     """List Docker containers. Set all=True to include stopped containers."""
     client = get_client()
-    containers = client.containers.list(all=all)
+    try:
+        containers = client.containers.list(all=all)
+    except docker.errors.APIError as e:
+        raise ToolError(f"Docker API error: {e.explanation}") from e
     return [_summarize(c) for c in containers]
 
 
@@ -17,9 +20,9 @@ def _summarize(container) -> dict:
         "name": container.name,
         "image": container.image.tags[0] if container.image.tags else container.image.short_id,
         "status": container.status,
-        "state": container.attrs["State"]["Status"],
+        "state": container.attrs.get("State", {}).get("Status", "unknown"),
         "ports": container.ports,
-        "created": container.attrs["Created"],
+        "created": container.attrs.get("Created", ""),
     }
 
 
@@ -30,6 +33,8 @@ def get_container(container_id: str) -> dict:
         c = client.containers.get(container_id)
     except docker.errors.NotFound:
         raise ToolError(f"Container '{container_id}' not found")
+    except docker.errors.APIError as e:
+        raise ToolError(f"Docker API error: {e.explanation}") from e
 
     attrs = c.attrs
     return {
