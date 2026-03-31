@@ -1,0 +1,23 @@
+# Un-ignore project-specific files overridden by global gitignore
+!Taskfile.yaml
+!mise.toml
+!.mise.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Env
+.env
+local.env
+
+# Testing / tools
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
