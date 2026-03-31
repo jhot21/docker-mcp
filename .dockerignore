@@ -11,3 +11,7 @@ tests/
 .mise.toml
 Taskfile.yaml
 compose.yml
+Dockerfile
+.dockerignore
+*.egg-info/
+dist/
