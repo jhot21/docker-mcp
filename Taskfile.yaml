@@ -4,42 +4,42 @@ tasks:
   install:
     desc: Install all dependencies (including dev)
     cmds:
-      - mise exec -- uv sync
+      - uv sync
 
   fmt:
     desc: Format code with ruff
     cmds:
-      - mise exec -- ruff format .
+      - ruff format .
 
   lint:
     desc: Lint code with ruff
     cmds:
-      - mise exec -- ruff check .
+      - ruff check .
 
   test:
     desc: Run unit tests (no Docker required)
     cmds:
-      - mise exec -- uv run pytest tests/ -m "not integration" -v
+      - uv run pytest tests/ -m "not integration" -v
 
   test-integration:
     desc: Run integration tests (requires live Docker daemon)
     cmds:
-      - mise exec -- uv run pytest tests/ -m integration -v
+      - uv run pytest tests/ -m integration -v
 
   test-all:
     desc: Run all tests
     cmds:
-      - mise exec -- uv run pytest tests/ -v
+      - uv run pytest tests/ -v
 
   run:
     desc: Run dev server with hot reload
     cmds:
-      - mise exec -- uv run uvicorn docker_mcp.app:app --reload --host 0.0.0.0 --port 8000
+      - uv run uvicorn docker_mcp.app:app --reload --host 0.0.0.0 --port 8000
 
   build:
     desc: Build Docker image
     cmds:
-      - docker build -t docker-mcp .
+      - docker build -t docker-mcp:dev .
 
   up:
     desc: Start with Docker Compose
